@@ -721,8 +721,9 @@ Rules for good names:
       const authReq = req as unknown as AuthenticatedRequest;
       const { rawIdea, type = "Unknown", startMode = "idea", conversationMode = "supportive", targetAvatar = null, discoveryPath = "idea_first", ideaPurpose = "monetize" } = req.body;
 
-      console.log("[CREATE PROJECT] User:", authReq.user.id, "Email:", authReq.user.email);
-      console.log("[CREATE PROJECT] Body:", { rawIdea: rawIdea?.substring(0, 50), type, startMode });
+      if (process.env.NODE_ENV !== "production") {
+        console.log("[CREATE PROJECT] Body:", { rawIdea: rawIdea?.substring(0, 50), type, startMode });
+      }
 
       if (!rawIdea || rawIdea.length < 10) {
         return res.status(400).json({ error: `Please provide at least 10 characters describing your ${startMode}` });
@@ -730,11 +731,11 @@ Rules for good names:
 
       // Check free tier limit
       const user = await storage.getUser(authReq.user.id);
-      console.log("[CREATE PROJECT] User found:", !!user, "Subscription:", user?.subscriptionStatus);
+      if (process.env.NODE_ENV !== "production") console.log("[CREATE PROJECT] User found:", !!user, "Subscription:", user?.subscriptionStatus);
       
       if (user?.subscriptionStatus === "free") {
         const projectCount = await storage.countProjectsByUserId(authReq.user.id);
-        console.log("[CREATE PROJECT] Project count:", projectCount);
+        if (process.env.NODE_ENV !== "production") console.log("[CREATE PROJECT] Project count:", projectCount);
         if (projectCount >= 2) {
           return res.status(402).json({
             error: "FREE_LIMIT_REACHED",
@@ -744,8 +745,6 @@ Rules for good names:
         }
       }
 
-      // Create project
-      console.log("[CREATE PROJECT] Creating project...");
       const project = await storage.createProject({
         title: rawIdea.substring(0, 50) + (rawIdea.length > 50 ? "..." : ""),
         description: rawIdea,
